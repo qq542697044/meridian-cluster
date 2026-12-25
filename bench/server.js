@@ -16,9 +16,12 @@ const { Render } = require('./render');
 const { Car } = require('./car');
 
 const ROOT = path.join(__dirname, '..'), PROTO = [path.join(ROOT, 'prototype'), path.join(ROOT, '..', 'prototype')].filter((d) => fs.existsSync(d))[0] || path.join(ROOT, 'prototype'), ID = 'meridian_cluster', PORT = Number(process.env.PORT) || 8078;
-const TMP = fs.mkdtempSync(path.join(process.env.BENCH_TMP || os.tmpdir(), 'mb-')), COVERS = path.join(TMP, 'covers'), SOCKET = path.join(TMP, 'r.sock'), MAPDIR = path.join(TMP, 'map');
+const TMP = fs.mkdtempSync(path.join(process.env.BENCH_TMP || os.tmpdir(), 'mb-')), COVERS = path.join(TMP, 'covers'), MAPDIR = path.join(TMP, 'map');
+/* Windows has no filesystem Unix sockets. A named pipe carries the same byte stream to the app, the renderer and the bench. */
+const SOCKET = process.platform === 'win32' ? '\\\\.\\pipe\\meridian-bench-' + process.pid + '-' + Date.now().toString(36) : path.join(TMP, 'r.sock');
+const PYTHON = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 fs.mkdirSync(COVERS);
-if (Buffer.byteLength(SOCKET) > 103) { console.error('The temporary folder’s path is too long for a socket. Set BENCH_TMP to a shorter one.'); process.exit(2); }
+if (process.platform !== 'win32' && Buffer.byteLength(SOCKET) > 103) { console.error('The temporary folder’s path is too long for a socket. Set BENCH_TMP to a shorter one.'); process.exit(2); }
 
 /* ---------- the page's live line ---------- */
 const pages = new Set();
@@ -55,7 +58,7 @@ if (process.env.REAL_SERVICE) {
 /* ---------- the app ---------- */
 let app = null, appState = 'stopped', settings = null, soft = null, said = {}, load = null, gone = [], noScreens = false, wasOn = 0, node = '';
 function build() {
-  const r = spawnSync('python3', ['kit/tools/build.py', '--preview-only', ID], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(PYTHON, ['kit/tools/build.py', '--preview-only', ID], { cwd: ROOT, encoding: 'utf8' });
   fs.rmSync(path.join(ROOT, 'kit', 'tools', '__pycache__'), { recursive: true, force: true });
   if (r.status !== 0) { say('error', 'build failed\n' + r.stdout + r.stderr); return false; }
   say('info', 'built'); return true;
