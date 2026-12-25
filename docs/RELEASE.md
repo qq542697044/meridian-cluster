@@ -1,8 +1,19 @@
-A gauge cluster theme for the BMW X5 (G05) with iDrive 7. The phone's map gets most of the screen, speed and revs sit on two glass panels, with range and fuel use under the speed, and oil and water temperature under the revs. Outside temperature and mileage stand on the line at the bottom. The song, the next turn and calls come and go around them.
+**Meridian G22** — a gauge cluster theme calibrated for the **BMW G22 420i Coupé (iDrive 7)**, forked from [Drake1804's Meridian](https://github.com/Drake1804/meridian-cluster) for the X5 (G05). The phone's map gets most of the screen, speed and revs sit on two glass panels, with range and fuel use under the speed, and oil and water temperature under the revs. Outside temperature and mileage stand on the line at the bottom. The song, the next turn and calls come and go around them.
 
-![Meridian with a route](https://raw.githubusercontent.com/Drake1804/meridian-cluster/main/docs/meridian.jpg)
+![Meridian with a route](https://raw.githubusercontent.com/qq542697044/meridian-cluster/main/docs/meridian.jpg)
 
-It runs in one car so far, an X5 xDrive40i. Every version also goes through a test bench, on the Node version the car has.
+This fork is calibrated for one car, a G22 420i with the B48 2.0 litre four (184 PS / 135 kW) and iDrive 7. Every version also goes through the upstream test bench, on the Node version the car has.
+
+**New in 0.2.0 — G22 420i edition**
+
+- **G22 420i calibration.** The red zone starts at the owner-confirmed **6,000 rpm** (gauge still ends at 7,000; the 6 and 7 labels and the front edge are red); the **fuel tank defaults to 59 litres**; the cold-oil rev ceiling now rises from 3,500 rpm at 20 °C to the 6,000 rpm redline at 80 °C. The calibration lives in `apps/meridian_cluster/vehicle.js`.
+- **The rest of the car data.** B48 2.0 l turbo four, 1,998 cm³, 184 PS / 135 kW at 5,000–6,500 rpm, 300 Nm at 1,350–4,000 rpm, 8-speed Steptronic, 0–100 km/h 7.5 s, top speed 240 km/h, 59 l tank, 5.25 l engine oil, 225/50 R17 98Y XL tyres. Official values are from BMW's 420i Coupé technical data (03/2021); the cold-rev curve and oil/coolant warning bands are engineering calibrations, not BMW specs.
+- **Dependencies checked against the target car.** Screenshots show cluster renderer **0.11.0** (Meridian requires ≥ 0.10.0) and Maps on cluster app **0.11.3** (which requires `waze-on-cluster` ≥ 0.19.0; Meridian requires ≥ 0.18.0). No version mismatch was found. The installed GPU renderer **2.1.20** is an extra third-party component, not a Meridian dependency.
+- **Phone map setting.** The G22-requested “On while navigating: music until a route starts” option is included; the default remains “On”.
+- **Diagnostic logs for the real-car animation issue.** 0.2.0 logs `theme: show welcome|quick|boot`, `theme: welcome/goodbye light sent|ended`, `theme: card open/close requested` and `theme: card morph ...`. On the target car, the card's opening animation and the welcome/goodbye light still need follow-up; the bench passes, and the app log has no renderer refusal. These lines will show whether the app sends the changes and the real display fails to draw them. See the README's “Known on the target car”.
+- **Same app id, same settings.** The package remains `meridian_cluster`, so the Store updates the existing Meridian in place; existing settings should survive. If the car starts a fresh install in US units, set the four units and the clock once. Title is now **Meridian G22**; version **0.2.0**.
+
+The upstream history follows; the X5 notes below are kept for reference.
 
 **New in 0.1.15**
 
@@ -79,15 +90,15 @@ The car has to be online. You don't need a GitHub account.
 
 1. **Stop any other cluster theme**, in its own app, and turn off its start with the car. Meridian stays off the screen as long as another theme is on it.
 2. In the car's settings, set **Instrument cluster > Central display area** to **Map view**.
-3. In the Store, open **Sources > Add source**, type `Drake1804/meridian-cluster` and pick **Releases**.
-4. Install **Meridian**. The Store brings Maps on cluster and the cluster renderer along if they are missing.
+3. In the Store, open **Sources > Add source**, type `qq542697044/meridian-cluster` and pick **Releases**.
+4. Install **Meridian G22** (or update the existing Meridian; the app id is unchanged). The Store brings Maps on cluster and the cluster renderer along if they are missing.
 5. **Restart the head unit once, even if nothing asks for it**: **Settings > Restart head unit** in the Store. Connect the phone after that. Only then does CarPlay offer the map in the size of the theme.
-6. Open Meridian once. Its page says what works and what is missing.
+6. Open Meridian G22 once. Its page says what works and what is missing.
 
 **Stop theme** on that page gives you BMW's gauges back at once, and the Store removes the app.
 
-The [README](https://github.com/Drake1804/meridian-cluster#readme) explains the page, the settings and what to do when something goes wrong. For another car than the X5 xDrive40i, read [Another car](https://github.com/Drake1804/meridian-cluster#another-car) first. Problems go to [Issues](https://github.com/Drake1804/meridian-cluster/issues).
+The [README](https://github.com/qq542697044/meridian-cluster#readme) explains the page, the settings and what to do when something goes wrong. For another car than the G22 420i, read [Another car](https://github.com/qq542697044/meridian-cluster#another-car) first. Problems go to [Issues](https://github.com/qq542697044/meridian-cluster/issues).
 
 ## Source
 
-This repository is the source, under GPL-3.0-or-later. The package holds no BMW code: the head unit adds BMW's part itself. Parts made by others are named in the [NOTICE](https://github.com/Drake1804/meridian-cluster/blob/main/apps/meridian_cluster/NOTICE).
+This repository is the G22 fork's source, under GPL-3.0-or-later. The package holds no BMW code: the head unit adds BMW's part itself. Parts made by others are named in the [NOTICE](https://github.com/qq542697044/meridian-cluster/blob/main/apps/meridian_cluster/NOTICE).

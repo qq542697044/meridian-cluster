@@ -1,11 +1,11 @@
 /* A pretend car: it drives the loop, shifts, warms up and plays music.
- * It only has to be believable enough to judge the theme. The numbers are not measured on a real X5. */
+ * It only has to be believable enough to judge the theme. The numbers are not measured on a real G22 420i. */
 (function () {
   'use strict';
 
   const MPH = 0.44704;                      // m/s
   const GEARS = [5.25, 3.36, 2.17, 1.72, 1.32, 1.0, 0.82, 0.64], FINAL = 3.39, WHEEL = 2.36;
-  const RED = 6500, TOP = 7000;
+  const RED = 6000, TOP = 7000;
 
   /* Highest revs we suggest for the oil temperature (Celsius). One block of 500 at a time, full range from 80 C. */
   function coldLimit(oil) {

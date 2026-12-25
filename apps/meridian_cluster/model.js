@@ -7,12 +7,13 @@
  *   model.view()    everything else, about ten times a second */
 const { turnOf } = require('./turns');
 const { mono, clamp } = require('./motion');
+const { VEHICLE } = require('./vehicle');
 
 const MILE = 1.609344;
 const UNITS = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel'];      // the settings, each 'us' or 'metric'
-const BLOCK = 500, FREE = 13;                                // the red part starts at block 13: 6,500
-const TANK = 83;                                             // liters in the X5 xDrive40i, unless the setting says another size. The car sends only how many are left
-const OIL = { min: -10, warm: 79, high: 122, max: 130, end: 138 }, WATER = { min: -10, warm: 72, high: 112, max: 118, end: 124 };
+const BLOCK = 500, FREE = VEHICLE.redline / BLOCK;           // red part starts at the G22 420i redline: 6,000 = block 12
+const TANK = VEHICLE.tankL;                                  // litres in the G22 420i, unless the setting says another size. The car sends only how many are left
+const OIL = VEHICLE.oil, WATER = VEHICLE.water;
 const ICE = [143, 208, 255], SILVER = [212, 218, 226], COPPER = [214, 152, 106], AMBER = [255, 172, 38], RED = [255, 70, 56];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -25,14 +26,19 @@ const burn = (l, us) => (us ? Math.min(235.215 / l, 199.9).toFixed(1) : l < 19.9
 const PSI = 14.5038;                                         // in one bar
 const LOW = { sign: 0.2, gone: 0.1, bad: 0.8, wait: 4000 };  // bar a tire has to miss before it is low, and still misses when it is well again; red from this part of what it should have; for how long before it counts
 const SHOW = { tire: 7000, door: 6000, volume: 2600, sum: [600, 10600] };       // ms
-const HOT = 103;                                             // °C the oil would end at: on the way there it warms ever slower
+const HOT = VEHICLE.hot;                                     // °C the oil would end at: on the way there it warms ever slower
 const mmss = (s) => { s = Math.max(0, Math.floor(s)); return s >= 3600 ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) : Math.floor(s / 60) + ':' + two(s % 60); };
 
 /* BMW's own displays, the head-up display too, show a little more than the true speed the car reports */
 const asBmw = (kmh) => (kmh < 0.5 ? 0 : kmh * 1.025 + Math.min(1.5, kmh * 0.3));
 
-/* how many blocks of 500 revs the oil allows: from 3,000 when it is cold to all of them at 80 °C */
-const allowed = (oil) => clamp(Math.floor((oil < 20 ? 3500 - (20 - oil) / 30 * 500 : 3500 + (oil - 20) / 60 * 3000) / BLOCK + 1e-6), 6, FREE);
+/* how many blocks of 500 revs the oil allows: from 3,000 when it is cold to the redline at 80 °C (G22 420i: 6,000) */
+const allowed = (oil) => {
+    const c = VEHICLE.cold;
+    const raw = oil < 20 ? c.at20 - (20 - oil) / 30 * (c.at20 - c.floor)
+        : c.at20 + (oil - 20) / (c.atFull - 20) * (c.full - c.at20);
+    return clamp(Math.floor(raw / BLOCK + 1e-6), c.floor / BLOCK, FREE);
+};
 
 /* a temperature on its scale: p along the line, the part it is in (0 cold, 1 right, 2 high), and a color if it means something */
 function heat(c, K) {
@@ -85,7 +91,7 @@ class Model {
 
   revs() {
     const rpm = this.o.feed.rpm(), b = this.free();
-    return { rpm: rpm === null || rpm < 60 ? 0 : Math.min(rpm, 7000), over: rpm !== null && b < FREE && rpm > b * BLOCK + 40 };
+    return { rpm: rpm === null || rpm < 60 ? 0 : Math.min(rpm, VEHICLE.top), over: rpm !== null && b < FREE && rpm > b * BLOCK + 40 };
   }
 
   free() {

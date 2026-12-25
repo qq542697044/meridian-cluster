@@ -30,7 +30,8 @@ function unpack(tgz) {
 function pack(out, base) {
   const folder = path.join(ROOT, 'apps', ID), spec = JSON.parse(fs.readFileSync(path.join(folder, 'app.json'), 'utf8')), name = ID + '@' + spec.version + '.tgz';
   if (!/^\d+\.\d+\.\d+$/.test(spec.version)) throw new Error('the version in app.json has to be x.y.z, it is ' + spec.version);
-  const r = cp.spawnSync('python3', ['kit/tools/build.py', '--without-sdk', ID], { cwd: ROOT, encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }) });
+  const python = process.env.PYTHON || 'python3';             // Windows has no python3 command; PYTHON=python works there
+  const r = cp.spawnSync(python, ['kit/tools/build.py', '--without-sdk', ID], { cwd: ROOT, encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }) });
   if (r.error || r.status !== 0) throw new Error('the build failed: ' + (r.error ? r.error.message : r.stdout + r.stderr));
 
   const data = fs.readFileSync(path.join(ROOT, 'dist', name)), icon = fs.readFileSync(path.join(folder, 'icon.png')), files = unpack(data);

@@ -1,6 +1,6 @@
-# Meridian
+# Meridian G22
 
-A gauge cluster theme for the BMW X5 (G05) with iDrive 7. The phone's map gets most of the screen. Speed and revs sit on two glass panels in the lower corners, with range and fuel use under the speed, and oil and water temperature under the revs. Outside temperature and mileage stand on the line at the bottom. The song, the next turn and calls come and go around them.
+A gauge cluster theme calibrated for the **BMW G22 420i Coupé (iDrive 7)**, forked from the Meridian theme for the X5 (G05) by [Drake1804](https://github.com/Drake1804/meridian-cluster). The phone's map gets most of the screen. Speed and revs sit on two glass panels in the lower corners, with range and fuel use under the speed, and oil and water temperature under the revs. Outside temperature and mileage stand on the line at the bottom. The song, the next turn and calls come and go around them.
 
 ![Seventeen seconds with Meridian: a line of light rises, parts and becomes the edges of the panels, the numbers and the map come, a short drive, and the light closes again](docs/welcome.webp)
 
@@ -10,9 +10,45 @@ Some things show only when they matter: a tire that loses air, an open door, the
 
 ![Meridian with a route](docs/meridian.jpg)
 
-It runs in one car so far, an X5 xDrive40i. The pictures are from the test bench, with an invented map and invented songs.
+**This build targets one car:** a BMW G22 420i Coupé with the B48 2.0 litre four (184 PS / 135 kW) and iDrive 7. Upstream Meridian was developed and validated on an X5 xDrive40i (G05). The pictures are from the upstream test bench, with an invented map and invented songs; the G22 calibration is described below.
 
 ![Six states: with a route, without one, before the phone connects, cold engine, over the limit with cruise control, on a call](docs/states.jpg)
+
+## G22 420i calibration
+
+The G22 numbers live in [apps/meridian_cluster/vehicle.js](apps/meridian_cluster/vehicle.js), so a later owner can change them in one place.
+
+| Item | Value in this build | Where it comes from |
+|---|---|---|
+| Engine | B48 2.0 l turbo four, 1,998 cm³, 184 PS / 135 kW at 5,000–6,500 rpm, 300 Nm at 1,350–4,000 rpm | BMW technical data, 420i Coupé, 03/2021 |
+| Transmission / drive | 8-speed Steptronic, rear-wheel drive | same |
+| Performance | 0–100 km/h 7.5 s, top speed 240 km/h | same |
+| Fuel tank | **59 litres** (the setting starts at 59) | same |
+| Engine oil capacity | 5.25 l | same |
+| Tyres | 225/50 R17 98Y XL | same |
+| Tachometer | 1–7 (7,000 rpm at the end); **red zone starts at 6,000 rpm** | 6,000 rpm confirmed by the owner on this car |
+| Cold-oil rev ceiling | 3,000 rpm floor; 3,500 rpm at 20 °C; rises linearly to 6,000 rpm at 80 °C | engineering calibration, not a BMW specification |
+| Oil temperature bands | warm 79 °C, high 122 °C, red 130 °C, scale end 138 °C | upstream values, consistent with the B48 oil temperatures seen on this car (about 100–110 °C) |
+| Coolant temperature bands | warm 72 °C, high 112 °C, red 118 °C, scale end 124 °C | upstream values, consistent with observed B48 coolant temperatures (about 95–105 °C) |
+| Warm-up model | 103 °C target | engineering estimate |
+
+BMW quotes the 420i power peak up to 6,500 rpm; the **instrument red zone** shown here is the owner-confirmed 6,000 rpm. The cold-rev curve and warning colours are conservative calibrations, not BMW specs. Source for the official data: [BMW 4er Coupé 420i technical data, 03/2021](https://newsroom.bmwgroup.com/global/download/21ab690c-2a29-4b77-9c9d-1f6ebc4a092b/20260724092720868-0.pdf).
+
+## Dependencies checked against the target car
+
+Screenshots from the target car (2026-12-26) show:
+
+| Component | Meridian requires | On the target car | Result |
+|---|---|---|---|
+| cluster renderer (`仪表盘渲染器`, from robertnisipeanu/idrive-apps) | `cluster-render >= 0.10.0` | **0.11.0** installed | Compatible. Meridian does not use the 0.11-only host turn-card fields; it checks `hostLayers` and `hostLayout` and the log reports no missing renderer features. |
+| Maps on cluster engine (`waze-on-cluster`) | `waze-on-cluster >= 0.18.0` | The installed Maps on cluster app is **0.11.3**, whose own `release.json` requires `waze-on-cluster >= 0.19.0`; the provider is therefore at least 0.19.0 | Compatible. The screenshots do not show the provider's own version number, only the app that depends on it; the map working on the cluster confirms it is present. |
+| GPU renderer (`GPU 渲染器`, mgu-render, cauliflowermossgrape) | Not a Meridian dependency | **2.1.20** installed | Extra third-party component. Meridian's instrument theme talks to cluster-render, not to this GPU renderer. Keep or remove it independently; if the animation problem below is investigated, removing it is a useful A/B test. |
+
+No dependency version mismatch was found. Meridian's `requires` stays at the upstream minimums (`cluster-render 0.10.0`, `waze-on-cluster 0.18.0`) so the car can also use an older renderer if needed. The car in the screenshots had upstream Meridian **0.1.15** from `Drake1804`; install this repository's release to get **0.2.0**.
+
+### Known on the target car (to be followed up)
+
+On the real car, the big song card was measured appearing only in the last ~0.7–0.8 s of its six-second window, and the welcome/goodbye light was not visible. The bench check for the card passes, and the app log shows no renderer refusal. This looks like a cluster-render/real-display animation issue rather than the `openTill` logic. 0.2.0 adds diagnostic log lines (`theme: show welcome|boot`, `theme: card open/close requested`, `theme: card morph ...`, `theme: welcome/goodbye light ...`) so a new QR log can pinpoint whether the app sends the change and the renderer fails to draw it. See the local analysis notes for the video/log timeline.
 
 ## Into the car
 
@@ -20,10 +56,12 @@ You need the [MGU Store](https://github.com/robertnisipeanu/mgu-store) on the he
 
 1. **Stop the theme you have now.** Open its app, stop it, and turn off its start with the car. Meridian stays off the screen as long as another theme is on it.
 2. **In the car's settings, set Instrument cluster > Central display area to Map view.**
-3. **Add this repository to the Store**: Sources > Add source (under Settings in older versions), type `Drake1804/meridian-cluster`, pick **Releases**.
-4. **Install Meridian.** The Store brings Maps on cluster and the cluster renderer along if they are missing.
+3. **Add this repository to the Store**: Sources > Add source (under Settings in older versions), type `qq542697044/meridian-cluster`, pick **Releases**.
+4. **Install Meridian G22** (or update the existing Meridian; the app id is unchanged). The Store brings Maps on cluster and the cluster renderer along if they are missing.
 5. **Restart the head unit once, even if nothing asks for it**: Settings > Restart head unit in the Store. Connect the phone after that. Only then does CarPlay offer the map in the size of the theme. Before, it is small.
-6. **Open Meridian once.** Its page says what works and what is missing.
+6. **Open Meridian G22 once.** Its page says what works and what is missing. The app id is the same as upstream Meridian, so settings should survive the update; after installing, check the four units, the clock and the fuel tank (the G22 default is 59 l).
+
+The target car already runs metric settings (km/h, km, °C, l/100 km) and a 24-hour clock. This build keeps upstream's US defaults so the existing test suite and other cars behave as before; set those four units and the clock once in the app if a fresh install starts in US units. The `Phone map` setting includes the G22-requested **"On while navigating"** choice (music until a route starts); the default remains "On".
 
 To take it off again: **Stop theme** on its page gives you BMW's gauges back at once, and the Store removes the app.
 
@@ -59,7 +97,7 @@ The branch `main` works as a source too. The car then builds the app itself, whi
 | Turn card | on, off |
 | Rev limit while the oil is cold | on, off |
 | Room for BMW's messages | on, off |
-| Fuel tank | 83 liters, or any size from 35 to 90 |
+| Fuel tank | 59 liters (G22 420i), or any size from 35 to 90 |
 
 The way to a turn is in the unit you chose for distances, whatever the phone counts in. A speed limit stays the number on the sign. The date has the day before the month once all four units are metric.
 
@@ -67,13 +105,13 @@ When the phone map is set to "on while navigating", the song or call takes the m
 
 ## Another car
 
-Meridian is made for one car, an X5 xDrive40i with a gasoline engine. Nobody has seen it in another one yet. If you try it in yours:
+This build is calibrated for one car, a **G22 420i Coupé** with a gasoline engine. Upstream Meridian was made for an X5 xDrive40i; the G22 calibration is in [vehicle.js](apps/meridian_cluster/vehicle.js). If you try either build in another car:
 
-- **Set the size of your fuel tank** in the settings, in liters (a US gallon is 3.8 liters). The car sends only how many liters are left. The line under the range counts from this size, and the range turns amber below 13% of it.
-- **The rev counter's red part starts at 6,500**, and the colors of the oil and water temperature fit this engine. None of that is a setting, and for a diesel the red part starts too late. The numbers are `FREE`, `OIL` and `WATER` in [model.js](apps/meridian_cluster/model.js).
-- **Try it parked first**, and check that BMW's warning lamps still show.
+- **Set the size of your fuel tank** in the settings, in liters (a US gallon is 3.8 liters). The car sends only how many liters are left. The line under the range counts from this size, and the range turns amber below 13% of it. The G22 default is 59 l.
+- **The rev counter's red part starts at 6,000 rpm** in this build, and the red zone covers the 6 and 7 labels; the gauge still ends at 7,000. The colors of the oil and water temperature use the values in `vehicle.js`. None of that is a setting; for a diesel or another engine, adjust `redline`, `top`, `cold`, `oil`, `water` and `hot` in [vehicle.js](apps/meridian_cluster/vehicle.js). `model.js` and `shaders.js` read them.
+- **Try it parked first**, and check that BMW's warning lamps still show. The G22 is outside upstream's validated X5 scope; this fork's calibration is an informed starting point, not a BMW specification.
 
-Something is wrong, or it works in your car? Open an [issue](https://github.com/Drake1804/meridian-cluster/issues) with the model, the year and what Meridian's page says. Before you add a photo, look for street names and other private things in it.
+Something is wrong, or it works in your car? Open an [issue](https://github.com/qq542697044/meridian-cluster/issues) with the model, the year and what Meridian's page says. Before you add a photo, look for street names and other private things in it.
 
 ## On a computer
 
@@ -121,7 +159,7 @@ GitHub runs all of this on every push, with the app on Node 8.16.2.
 
 ## Making a release
 
-The Store reads the release named [catalog](https://github.com/Drake1804/meridian-cluster/releases/tag/catalog). It holds the app's package, its icon, and `catalog.json`, which names the newest version.
+The Store reads the release named [catalog](https://github.com/qq542697044/meridian-cluster/releases/tag/catalog). It holds the app's package, its icon, and `catalog.json`, which names the newest version.
 
 1. Raise `version` in [app.json](apps/meridian_cluster/app.json). The Store offers an update only when it goes up.
 2. Change [docs/RELEASE.md](docs/RELEASE.md) if it no longer fits. It is the text on the release's page.
@@ -129,7 +167,7 @@ The Store reads the release named [catalog](https://github.com/Drake1804/meridia
 4. On GitHub, open **Actions > Release** and press **Run workflow**. This does the same:
 
 ```bash
-gh workflow run Release -R Drake1804/meridian-cluster
+gh workflow run Release -R qq542697044/meridian-cluster
 ```
 
 It runs every check first and uploads only if they all pass. The Store in the car then shows the update.
@@ -148,6 +186,7 @@ node tools/publish.js --dry-run
 | `feed.js`, `media.js`, `messages.js`, `turns.js`, `nav.js` | listen to the car: gauges, song and calls, BMW's messages, turns |
 | `phonemap.js` | whether the phone's map is on the cluster, and how large its picture is |
 | `start.js` | how long a start took, and what it waited for |
+| `vehicle.js` | the G22 420i calibration: redline, tank, cold-oil curve, temperature bands |
 | `model.js` | decides what to show, in plain values |
 | `theme.js`, `shaders.js`, `letters.js`, `motion.js` | draw it on the cluster |
 | `light.js` | the light that welcomes and says goodbye. The cluster gets the whole movement before it begins and plays it by itself |

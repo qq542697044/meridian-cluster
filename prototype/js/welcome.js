@@ -108,8 +108,8 @@
   function cluster(ctx, c, P, extra) {
     const m = model(c), k = theme.k; if (P.rpm !== undefined) m.rpm = P.rpm;
     const engine = P.engine || theme.engineLight(m), road = P.road || COPPER, bright = c.map * P.map;
-    Object.assign(k, { map: 1, card: 0, msg: 0, call: 0, turn: 0, over: 0, cruise: 0, fast: 0, three: 0, off: P.off === undefined ? c.off : P.off, cold: P.cold === undefined ? at(6500 - m.coldLimit, 0, 500) : P.cold });
-    for (let i = 0; i < 14; i++) theme.frost[i] = i * 500 < 6500 ? k01((i * 500 - m.coldLimit) / 500 + 1) * (m.coldLimit < 6500 ? 1 : 0) : 0;
+    Object.assign(k, { map: 1, card: 0, msg: 0, call: 0, turn: 0, over: 0, cruise: 0, fast: 0, three: 0, off: P.off === undefined ? c.off : P.off, cold: P.cold === undefined ? at(6000 - m.coldLimit, 0, 500) : P.cold });
+    for (let i = 0; i < 14; i++) theme.frost[i] = i * 500 < 6000 ? k01((i * 500 - m.coldLimit) / 500 + 1) * (m.coldLimit < 6000 ? 1 : 0) : 0;
     theme.mapAlpha = bright; theme.noMap = 0; mapEl.style.opacity = bright;
     if (bright > 0.01) { map.avoid = [[WING.out, WING.y, WING.L - WING.out, WING.h], [WING.R, WING.y, W - WING.R, WING.h]]; map.paint(ctx, MAPFONT, bright, 1); }
     theme.shade(ctx); if (P.shut) P.shut(ctx);

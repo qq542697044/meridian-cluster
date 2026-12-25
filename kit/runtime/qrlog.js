@@ -36,7 +36,8 @@ const ORDER = ['large', 'medium', 'small'];
 const DICT = 1;
 let dict = null;
 function dictionary() {
-    if (dict === null) { try { dict = fs.readFileSync(path.join(__dirname, 'qrlog-dict-' + DICT + '.txt')); } catch (e) { dict = false; } }
+    // Normalise line endings: the published dictionary is LF, but a Windows build with autocrlf may read CRLF.
+    if (dict === null) { try { dict = Buffer.from(fs.readFileSync(path.join(__dirname, 'qrlog-dict-' + DICT + '.txt'), 'utf8').replace(/\r\n/g, '\n'), 'utf8'); } catch (e) { dict = false; } }
     return dict || null;
 }
 const MAX_PAGES = 8, LINE_MAX = 300, SDK_MAX = 160, TAIL_BYTES = 128 * 1024;

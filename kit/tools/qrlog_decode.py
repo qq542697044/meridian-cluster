@@ -29,7 +29,9 @@ def dictionary(n):
     if n == 0:
         return None
     with open(os.path.join(DICTS, 'qrlog-dict-%d.txt' % n), 'rb') as f:
-        return f.read()
+        # A Windows checkout with core.autocrlf=true turns the dictionary into CRLF; the car and the Git blob use LF.
+        # Raw deflate has no checksum, so a wrong dictionary gives silently garbled text rather than an error.
+        return f.read().replace(b'\r\n', b'\n')
 
 
 def abs_times(text):

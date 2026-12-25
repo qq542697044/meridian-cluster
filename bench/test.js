@@ -54,7 +54,7 @@ async function reads(w, ms) {
 }
 const HOLE = '1190,660,260,60', BOX = '640,606,540,114', WIDE = '144,0,1632,656', SMALL = '416,88,1088,480';
 const DRIVE = { theme: true, speed: '30', unit: 'mph', limit: '30', range: '312 mi', cruise: null, oil: ['214°F', 'ink'], water: ['203°F', 'ink'], flake: null, ready: null, outside: ['43°F', 'ink'], mileage: ['<road>24,318 mi', 'ink'], date: /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+$/, time: /^1?\d:\d\d$/, hint: null, trip: null, average: ['24.8 mpg', 'ink'], driving: null,
-  'big.title': null, 'big.sub': null, 'foot.title': ['Paper Lanterns', 'ink'], 'foot.sub': ['Mira Holt', 'dim'], arrow: '<turnR>', dist: '400 ft', exit: null, road: 'Harbor Ave', arrive: /^1?\d:\d\d$/, left: /^12 min · 8\.\d mi$/, flag: '<flag>', map: true, shown: true, window: WIDE, made: '1632,656', holes: HOLE, 'dial.lim': 13, 'dial.live': 1, 'dial.grow': 1 };
+  'big.title': null, 'big.sub': null, 'foot.title': ['Paper Lanterns', 'ink'], 'foot.sub': ['Mira Holt', 'dim'], arrow: '<turnR>', dist: '400 ft', exit: null, road: 'Harbor Ave', arrive: /^1?\d:\d\d$/, left: /^12 min · 8\.\d mi$/, flag: '<flag>', map: true, shown: true, window: WIDE, made: '1632,656', holes: HOLE, 'dial.lim': 12, 'dial.live': 1, 'dial.grow': 1 };
 const SETTLED = Object.assign({ quiet: (ms) => ms > 1500 }, DRIVE);                       // and the app, which looks about once a second, knows the map's last word
 const NOTHING = { theme: false, holes: '' };
 const METRIC = { unit_speed: 'metric', unit_distance: 'metric', unit_temp: 'metric', unit_fuel: 'metric' };
@@ -126,7 +126,7 @@ test('settings: map only while navigating', async () => {
 });
 test('settings: no turn card', async () => { await set({ turns: 'off' }); await reads({ dist: null, road: null, arrive: null, arrow: null, map: true }); await set({ turns: 'on' }); await reads(DRIVE); });
 test('settings: no rev limit in the cold', async () => {
-  await still({ oil: 20, water: 24 }); await reads({ 'dial.lim': 7, flake: '<flake>', oil: ['68°F', 'ice'], water: ['75°F', 'ice'] }); await set({ cold: 'off' }); await reads({ 'dial.lim': 13, flake: null, oil: ['68°F', 'ice'] }, 9000); await set({ cold: 'on' }); await reads({ 'dial.lim': 7, flake: '<flake>' }, 9000);
+  await still({ oil: 20, water: 24 }); await reads({ 'dial.lim': 7, flake: '<flake>', oil: ['68°F', 'ice'], water: ['75°F', 'ice'] }); await set({ cold: 'off' }); await reads({ 'dial.lim': 12, flake: null, oil: ['68°F', 'ice'] }, 9000); await set({ cold: 'on' }); await reads({ 'dial.lim': 7, flake: '<flake>' }, 9000);
 });
 test('settings: no room for BMW’s messages', async () => {
   await still({ message: true }); await reads({ holes: HOLE + ' + ' + BOX, 'foot.title': null }); await still({ message: false }); await reads({ holes: HOLE, 'foot.title': 'Paper Lanterns' });
@@ -203,7 +203,7 @@ test('page: the phone’s map, with the theme stopped', async () => {
 test('engine: cold, and too many revs for it', async () => {
   await still({ oil: 20, water: 24, rpm: 2400 }); await reads({ 'dial.lim': 7, 'dial.over': 0, 'dial.rpm': (v) => Math.abs(v - 2.4) < 0.02, oil: ['68°F', 'ice'], flake: '<flake>' });
   await still({ oil: 20, water: 24, rpm: 4200 }); await reads({ 'dial.over': 1, oil: ['68°F', 'amber'], flake: null }); await still({ oil: 20, water: 24, rpm: 2400 }); await reads({ 'dial.over': 0, oil: ['68°F', 'ice'], flake: '<flake>' });
-  await still({ oil: -12, water: -12 }); await reads({ 'dial.lim': 6, oil: ['10°F', 'ice'] }); await still({ oil: 81 }); await reads({ 'dial.lim': 13, flake: null, oil: ['178°F', 'ink'] }, 12000);
+  await still({ oil: -12, water: -12 }); await reads({ 'dial.lim': 6, oil: ['10°F', 'ice'] }); await still({ oil: 81 }); await reads({ 'dial.lim': 12, flake: null, oil: ['178°F', 'ink'] }, 12000);
 });
 test('engine: hot, too hot', async () => { await still({ oil: 124, water: 113 }); await reads({ oil: ['255°F', 'amber'], water: ['235°F', 'amber'] }); await still({ oil: 133, water: 120 }); await reads({ oil: ['271°F', 'red'], water: ['248°F', 'red'] }); });
 test('engine: standing still at a light, then off', async () => {
@@ -244,9 +244,9 @@ test('mileage: the longest has room', async () => {
 });
 test('a tank that runs low', async () => { await still({ fuel: 0.12 }); await reads({ range: ['312 mi', 'amber'], average: ['24.8 mpg', 'ink'] }); await still({ fuel: 0.14 }); await reads({ range: ['312 mi', 'ink'] }); });
 test('a tank of another size', async () => {
-  await still({ fuel: 0.5 }); await reads({ tank: 51, range: ['312 mi', 'ink'] });                    // 42 of 83 liters
-  await set({ tank_l: 59 }); await reads({ tank: 71 }); await set({ tank_l: 40 }); await reads({ tank: 100 });      // never longer than the line
-  await set({ tank_l: 83 }); await still({ fuel: 0.1 }); await reads({ range: ['312 mi', 'amber'], tank: 10 }); await set({ tank_l: 59 }); await reads({ range: ['312 mi', 'ink'], tank: 14 });      // 8 liters
+  await still({ fuel: 0.5 }); await reads({ tank: 51, range: ['312 mi', 'ink'] });                    // 30 of 59 liters
+  await set({ tank_l: 83 }); await reads({ tank: 36 }); await set({ tank_l: 40 }); await reads({ tank: 75 });      // another tank size; never longer than the line
+  await set({ tank_l: 83 }); await still({ fuel: 0.1 }); await reads({ range: ['312 mi', 'amber'], tank: 7 }); await set({ tank_l: 59 }); await reads({ range: ['312 mi', 'amber'], tank: 10 });      // 6 liters: 7% of 83, 10% of 59; both below 13%
   await app({ saved: { tank: '60' }, restart: true }); await reads({ range: ['312 mi', 'amber'], tank: 10 }, 9000);      // the setting up to 0.1.1 is not read
 });
 test('ice on the road', async () => { await still({ out: 2.5 }); await reads({ outside: [/3[67]°F/.test('37°F') ? '37°F' : '36°F', 'ice'] }); await still({ out: -8 }); await reads({ outside: ['18°F', 'ice'] }); await still({ out: 21 }); await reads({ outside: ['70°F', 'ink'] }); });
@@ -673,7 +673,7 @@ test('trouble: the app crashes', async () => { await app({ crash: true }); await
 /* what the driver misses when the car does not have a kind of signal. "": nothing at all */
 const CARD = { dist: null, road: null, arrow: null, arrive: null, left: null, flag: null };
 const LACKS = {
-  'vehicle.CDS': { oil: null, water: null, 'dial.live': 0.4, 'dial.lim': 13 }, 'vehicle.Vehicle2': NOTHING, EnvironmentalInformation: { outside: null }, VehicleCondition: {}, VehicleInformation: {}, KombiIF: { range: null, mileage: null, average: null }, 'drivingexcitement.FES': {}, ResetLogic: {}, FASuS: {}, 'dass.TrafficSignRecognition': {},
+  'vehicle.CDS': { oil: null, water: null, 'dial.live': 0.4, 'dial.lim': 12 }, 'vehicle.Vehicle2': NOTHING, EnvironmentalInformation: { outside: null }, VehicleCondition: {}, VehicleInformation: {}, KombiIF: { range: null, mileage: null, average: null }, 'drivingexcitement.FES': {}, ResetLogic: {}, FASuS: {}, 'dass.TrafficSignRecognition': {},
   SignRecognitionFrontCamera: { limit: null, 'on.sign': null }, CheckControlMaster: {}, KombiInterface_2: {}, 'guiding.Guidance': CARD, GuidanceEventList: CARD, ProjectedModeGuiding: {}, CarPlayManager: (s) => true, HmiMediaState: (s) => true, MediaPlayer: (s) => true, ConnectivityAggregator: {}, VoiceCall: {}, TPMS: {}, DoorsWindowsRoofMirrors: {}, CommandControl: {} };
 Object.keys(spec.interfaces || spec.signals).forEach((iface) => {
   const key = Object.keys(LACKS).filter((k) => iface.endsWith(k))[0];

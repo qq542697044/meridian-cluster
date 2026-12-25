@@ -14,7 +14,7 @@ const zlib = require('zlib');
 const { ClusterRender } = require('./cluster_render_client');
 const { Letters } = require('./letters');
 const { Glide, Fade, inOut, mono, clamp } = require('./motion');
-const { COLORS, mmss } = require('./model');
+const { COLORS, mmss, FREE } = require('./model');
 const { FULL } = require('./phonemap');
 const jpeg = require('./jpeg');
 const behind = require('./backdrop');
@@ -82,6 +82,7 @@ class Theme {
     this.hosted = ''; this.spot = MAP; this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
     this.last = { n: null, fast: false, three: false, over: false, rpm: 0, near: 0, fill: -1, dx: 0 }; this.V = null; this.e = new Fade(0); this.open = false; this.up = new Fade(0); this.loud = false; this.beat = false;
     this.play = null; this.warm = null; this.states = new Map(); this.there = 0; this.onAt = 0; this.left = false; this.gearAt = 0; this.kept = null; this.cut = false;      // cut: BMW has taken the screen back in the middle of the welcome. play: the light, { name: 'in' or 'out', at: when it began, 0 while it waits }
+    this.cardSeen = false;                                      // for the diagnostic log: the last V.card seen (this.card is the layer object below)
     const cr = this.cr = new ClusterRender(o.app, o.socket);
     cr.on('ready', () => {
       this.ready = true; this.dark = false; this.readyAt = mono(); this.rival = null; this.askedAt = -1e9; this.missing = ['texts', 'values', 'cuts', 'curves', 'hostLayers', 'hostLayout'].filter((k) => !cr[k]).join(', ');
@@ -319,6 +320,7 @@ class Theme {
       this.morph(0, true); this.lift(false, true); this.loud = false; this.map = null; this.mapAt = -1e9; this.glide.stop(); this.near.stop();
       this.quick = short; this.bootAt = short ? -1e9 : now; this.V = null;
       const d = this.D.grow, r = this.D.rpm; d.b = [short ? 1 : 0]; this.fix(d); r.b = [short ? this.last.rpm : 0]; this.fix(r); this.glide.from(r.b[0]);
+      this.log.info('theme: show ' + (grand ? 'welcome' : short ? 'quick' : 'boot'));
       if (grand) { const l = this.D.live; l.b = [1]; this.fix(l); this.sweepTill = Infinity; this.gear(0); this.warmUp(now); } else { this.sweepTill = 0; if (!short) this.boot(now); this.gear(1); }
     } else { this.hiddenAt = now; this.left = now - this.onAt > 12000; this.dim(); this.gear(0); this.cr.cutout('panel', null, 1); this.hole = false; this.glide.stop(); this.near.stop(); }
     this.all.forEach((l) => this.see(l));
@@ -358,13 +360,16 @@ class Theme {
   }
   /* no light any more */
   dim() {
-    const l = this.lamp, g = this.G.light, bye = this.leaving; if (!this.play) return; this.play = null; this.cool();
+    const l = this.lamp, g = this.G.light, bye = this.leaving; if (!this.play) return;
+    this.log.info('theme: ' + (this.play.name === 'out' ? 'goodbye' : 'welcome') + ' light ' + (this.play.at ? 'ended' : 'cancelled'));
+    this.play = null; this.cool();
     g.fade.jump(0); g.goal = 0; this.settle(g); Object.keys(l.moves).forEach((n) => this.still(l, n)); this.all.forEach((x) => this.see(x));
     if (this.kept) { const k = this.kept; this.kept = null; this.cover(k[0], k[1]); } if (bye && this.shown) this.gear(1, 60, 440);
   }
 
   /* somebody has got in: after the light the edges grow out of its two halves, the revs sweep, and the values come */
   welcome(now) {
+    this.log.info('theme: welcome light sent');
     this.shine(now, 'in', LEAD); const t = this.play.at, d = this.D.grow, r = this.D.rpm, keys = [[0, 0], [LEAD + 2450, 0]], S = (k) => k * k * (3 - 2 * k); this.bootAt = t;
     for (let i = 1; i <= 24; i++) keys.push([LEAD + 2450 + i * 50, r4(7 * S(i <= 12 ? i / 12 : 2 - i / 12))]);
     d.a = [0]; d.b = [1]; d.t = t + 2150; d.ms = 450; d.linear = false; d.anim = this.cr.animate(d.ref, { property: 'value', keys: [[0, 0]].concat(bend([[0, 0], [LEAD + 2600, 1]], LEAD + 2150).slice(1)), interp: 'linear', anim: d.anim });
@@ -386,6 +391,7 @@ class Theme {
    * numbers, for whoever stays. Not when the theme has only just come */
   leave(now) {
     if (this.play || !this.shown || !this.there || now - this.onAt < 12000) return;
+    this.log.info('theme: goodbye light sent');
     const off = (names, ms, wait) => names.forEach((n) => this.fade(this.G[n], 0, ms, wait));
     this.bootAt = -1e9; this.quick = false; this.shine(now, 'out', 60);
     off(['main', 'sign', 'range', 'fuel', 'cruise', 'oil', 'water', 'flake', 'ready'], 550, 110); off(['foot', 'card', 'trip', 'outside', 'mileage', 'hint', 'turn', 'lanes', 'note', 'notice', 'sum'], 500, 60); off(['glass'], 320, 560); off(['quiet', 'scene'], 300, 950); this.fade(this.G.veil, 1, 300, 950); this.gear(0, 60, 500);
@@ -480,6 +486,7 @@ class Theme {
     this.fade(G.trip, !V.map && !V.message && !V.notice && !V.sum ? 1 : 0, moving ? 550 : 350, late);
     if (V.hint) { this.write(this.hint, L.put('a27', V.hint)); this.tint(this.hint, this.back.on ? C.soft : C.dim); } this.fade(G.hint, V.hint ? 1 : 0, 550, late);
     if (G.trip.goal) { const units = [u('distance', 'n33', 'mi', 'km'), L.unit('n33', 'min')]; const p = []; V.trip.forEach((s, i) => p.push([180 * i, 'n33', L.icon(i ? 'timeword' : 'tripword') + L.icon('ruletrip')], [1 + 180 * i, 'n33', L.put('n33', s) + units[i]])); this.write(this.trip, L.line(p)); }
+    if (V.card !== this.cardSeen) { this.cardSeen = V.card; this.log.info('theme: card ' + (V.card ? 'open' : 'close') + ' requested'); }
     // the card belongs to the song, or to what is wrong with the car. Then the song leaves as it is, and is small again when it comes back
     if (!V.notice) this.morph(card ? 1 : 0, false); else if (this.open && G.foot.goal === 0 && !G.foot.busy) this.morph(0, true);
     if (V.notice) this.tell(V); this.lift(V.notice ? 'notice' : card, false); this.fade(G.card, card || V.notice ? 1 : 0, 420); this.fade(G.notice, V.notice ? 1 : 0, 420);
@@ -500,7 +507,7 @@ class Theme {
   /* one snowflake in the middle of the frosted part, while the engine runs, and how many minutes it will be there, if there is
    * room for them. OFF and READY stand in its place */
   frost(V) {
-    const cold = V.free < 13, L = this.L, min = V.minutes && 13 - V.free >= 4 ? L.skip(8) + L.put('b25', V.minutes) + L.unit('b25', 'min') : '';
+    const cold = V.free < FREE, L = this.L, min = V.minutes && FREE - V.free >= 4 ? L.skip(8) + L.put('b25', V.minutes) + L.unit('b25', 'min') : '';
     if (cold) this.write(this.flake, L.icon('flake') + min);
     if (cold) { const dx = Math.round(REV.u * (Math.min(V.free / 2, 6) - 3) / 2); if (dx !== this.last.dx) { this.move(this.flake, 'translate', [[0, this.last.dx, 0, 0], [this.V ? 900 : 10, dx, 0, 0]]); this.last.dx = dx; } }
     this.fade(this.G.flake, !cold || this.last.over || V.off ? 0 : 1, this.last.over ? 180 : 600);
@@ -559,6 +566,7 @@ class Theme {
   morph(v, now) {
     if (now) { this.e.jump(v); this.open = v > 0; Object.keys(this.card).forEach((k) => { const l = this.card[k]; if (k === 'glass') return; this.still(l, 'translate'); this.still(l, 'scale'); this.flag(l, false); }); return; }
     const k = this.e.to(v, 420); if (!k) return;
+    this.log.info('theme: card morph ' + (v ? 'open' : 'close') + (k.keys ? '' : ' (instant)'));
     if (v > 0) this.open = true;                             // from here on song() shows the card's parts in place of the small ones
     if (k.keys) Object.keys(this.card).forEach((n) => {
       const l = this.card[n]; if (n === 'glass') return; this.move(l, 'translate', k.keys.map((x) => [x[0], r4(l.to[0] * x[1]), r4(l.to[1] * x[1]), 0]));
