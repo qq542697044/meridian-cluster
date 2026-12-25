@@ -55,13 +55,15 @@ The branch `main` works as a source too. The car then builds the app itself, whi
 | Fuel use in | mpg, l/100 km |
 | Speed shown | as BMW shows it, true speed |
 | Clock | 12-hour, 24-hour |
-| Phone map | on, off |
+| Phone map | on, on while navigating, off |
 | Turn card | on, off |
 | Rev limit while the oil is cold | on, off |
 | Room for BMW's messages | on, off |
 | Fuel tank | 83 liters, or any size from 35 to 90 |
 
 The way to a turn is in the unit you chose for distances, whatever the phone counts in. A speed limit stays the number on the sign. The date has the day before the month once all four units are metric.
+
+When the phone map is set to "on while navigating", the song or call takes the middle of the cluster while no route runs; the map window comes up as soon as the car or the phone reports navigation. The map picture itself still comes from Maps on cluster, and a phone that sends no picture leaves the music where it is.
 
 ## Another car
 

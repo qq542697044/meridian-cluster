@@ -142,8 +142,8 @@ class Model {
     V.message = on('messages') && F.messages.on(since); V.stands = F.standing();
 
     // the phone's map
-    const map = this.o.map(), wanted = on('map');
-    V.window = wanted; V.map = wanted && map.showing; V.size = V.map ? map.size : null;
+    const map = this.o.map(), mode = this.o.set('map'), wanted = mode !== 'off', route = mode !== 'nav' || !!(this.o.nav.routing && this.o.nav.routing()), showMap = wanted && route;
+    V.window = showMap; V.map = showMap && map.showing; V.size = V.map ? map.size : null;
     if (this.phone !== this.o.nav.phone()) { this.phone = this.o.nav.phone(); this.phoneAt = now; }
 
     // song and call
@@ -159,7 +159,7 @@ class Model {
     V.next = V.limit && c.next ? c.next.value : null;
     V.turn = on('turns') && !V.sum ? this.next(this.o.nav.next(), now, wall, far) : null;
     // what to say while the map is not there
-    V.hint = !wanted || rest || V.sum || V.map || !map.there ? '' : this.phone !== true ? (now - this.began < 60000 ? 'Waiting for your phone' : '') : now - this.phoneAt > 20000 && !map.bmw && !V.turn ? 'Start a route on your phone' : '';
+    V.hint = !showMap || rest || V.sum || V.map || !map.there ? '' : this.phone !== true ? (now - this.began < 60000 ? 'Waiting for your phone' : '') : mode !== 'nav' && now - this.phoneAt > 20000 && !map.bmw && !V.turn ? 'Start a route on your phone' : '';
     return V;
   }
 

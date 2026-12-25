@@ -113,6 +113,17 @@ test('settings: no map', async () => {
   await set({ map: 'off' }); await reads({ map: false, hosted: false, 'big.title': 'Paper Lanterns', 'foot.title': null, trip: / mi$/, average: '24.8 mpg', hint: null, dist: '400 ft' });
   await set({ map: 'on' }); await reads(DRIVE);
 });
+test('settings: map only while navigating', async () => {
+  const off = { map: false, hosted: false, 'big.title': 'Paper Lanterns', 'foot.title': null, hint: null, 'page.Phone map': 'music until a route starts' };
+  await set({ map: 'nav' });
+  await still({ guided: false, turn: null }); await reads(off, 9000);              // phone and map are there, but no route runs
+  await still({ guided: true, turn: { type: 'right', road: 'Harbor Ave', exit: '', big: false, d: 128 } });
+  await reads({ map: true, 'big.title': null, 'foot.title': 'Paper Lanterns', hint: null, 'page.Phone map': 'on the cluster, in full size' }, 9000);
+  await still({ app: 'waze', guided: true, turn: { type: 'right', road: 'Harbor Ave', exit: '', big: false, d: 128 } });
+  await reads({ map: true, 'big.title': null, 'foot.title': 'Paper Lanterns', hint: null, 'dist': null, 'road': null, 'page.Phone map': 'on the cluster, in full size' }, 9000);       // Waze sends no turns, but its route is running
+  await still({ app: 'apple', guided: false, turn: null }); await reads(off, 9000); // the route ends: the music comes back
+  await set({ map: 'on' }); await still({}); await reads(DRIVE, 9000);
+});
 test('settings: no turn card', async () => { await set({ turns: 'off' }); await reads({ dist: null, road: null, arrive: null, arrow: null, map: true }); await set({ turns: 'on' }); await reads(DRIVE); });
 test('settings: no rev limit in the cold', async () => {
   await still({ oil: 20, water: 24 }); await reads({ 'dial.lim': 7, flake: '<flake>', oil: ['68°F', 'ice'], water: ['75°F', 'ice'] }); await set({ cold: 'off' }); await reads({ 'dial.lim': 13, flake: null, oil: ['68°F', 'ice'] }, 9000); await set({ cold: 'on' }); await reads({ 'dial.lim': 7, flake: '<flake>' }, 9000);

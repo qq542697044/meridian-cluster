@@ -315,6 +315,10 @@
           "On: as soon as the phone is connected"
         ],
         [
+          "nav",
+          "On while navigating: music until a route starts"
+        ],
+        [
           "off",
           "Off"
         ]
